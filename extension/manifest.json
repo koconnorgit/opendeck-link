@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
   "name": "OpenDeck Link",
-  "version": "0.3.0",
-  "description": "A browser control point for OpenDeck plugins: lets plugins on this computer (Stream Mixer, Scene Switcher) list tabs, follow which tab is playing audio, mute tabs and bring them to the front.",
+  "version": "0.4.0",
+  "description": "A browser control point for OpenDeck plugins: lets plugins on this computer (Stream Mixer, Scene Switcher) list tabs, follow which tab is playing audio, mute tabs, bring them to the front and move them between windows.",
   "icons": {
     "48": "icons/link.svg",
     "96": "icons/link.svg"

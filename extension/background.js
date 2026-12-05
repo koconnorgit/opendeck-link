@@ -14,6 +14,7 @@ let retryMs = 2000;
 const describe = (t) => ({
   id: t.id,
   window_id: t.windowId,
+  index: t.index,
   url: t.url || "",
   title: t.title || "",
   active: t.active,
@@ -50,6 +51,28 @@ const ops = {
     if (tab_id != null) {
       await browser.tabs.update(tab_id, { active: true }).catch(() => {});
     }
+  },
+
+  // Tag a window's title like focus_tab does, without changing which tab it
+  // shows. Undone by release_window with no tab_id.
+  async tag_window({ window_id, token }) {
+    await browser.windows.update(window_id, { titlePreface: token + " " });
+  },
+
+  // Move a tab to another window (or along its own). The tab keeps its id.
+  // A window whose last tab is moved away closes.
+  async move_tab({ tab_id, window_id, index }) {
+    const [moved] = [].concat(
+      await browser.tabs.move(tab_id, { windowId: window_id, index: index ?? -1 }),
+    );
+    if (!moved) throw new Error("the tab could not be moved");
+    return describe(moved);
+  },
+
+  // Move a tab into a new window of its own.
+  async open_window({ tab_id }) {
+    const created = await browser.windows.create({ tabId: tab_id });
+    return { window_id: created.id };
   },
 };
 

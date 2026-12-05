@@ -7,7 +7,7 @@ OpenDeck Link is a small Firefox extension plus a helper program. Together they 
 Plugins that use it:
 
 - [Stream Mixer](https://github.com/koconnorgit/opendeck-stream-mixer) ties each browser audio stream to its tab, so every YouTube, Twitch and Kick tab is identified by its own address.
-- [Scene Switcher](https://github.com/koconnorgit/scene-switcher) stores and recalls which tab is showing and which videos are popped out.
+- [Scene Switcher](https://github.com/koconnorgit/scene-switcher) stores and recalls which window each tab is in, which tab is showing and which videos are popped out.
 
 It is optional for both: without it they fall back to what they can work out on their own.
 
@@ -65,7 +65,7 @@ Version 1. Each message is one line of JSON. A plugin sends a request and reads 
 
 ```json
 {"op": "list_tabs"}
-{"ok": true, "result": [{"id": 7, "window_id": 1, "url": "https://www.twitch.tv/ludwig", "title": "Ludwig - Twitch", "active": true, "audible": true, "muted": false}]}
+{"ok": true, "result": [{"id": 7, "window_id": 1, "index": 0, "url": "https://www.twitch.tv/ludwig", "title": "Ludwig - Twitch", "active": true, "audible": true, "muted": false}]}
 ```
 
 A failed request answers `{"ok": false, "error": "…"}`.
@@ -80,7 +80,10 @@ A failed request answers `{"ok": false, "error": "…"}`.
 | `set_muted` | `tab_id`, `muted` | Sets Firefox's own tab mute. |
 | `activate_tab` | `tab_id` | Makes the tab the showing one in its window. |
 | `focus_tab` | `tab_id`, `token` | Shows the tab and prefixes its window's title with `token`, so the caller can find the window on the desktop. Returns `{window_id, previous_tab_id}`. |
-| `release_window` | `window_id`, `tab_id` | Undoes `focus_tab`: clears the title prefix and shows `tab_id` again. |
+| `release_window` | `window_id`, `tab_id` | Undoes `focus_tab` or `tag_window`: clears the title prefix and, if `tab_id` is given, shows that tab again. |
+| `tag_window` | `window_id`, `token` | Prefixes the window's title with `token` like `focus_tab`, without changing which tab it shows. |
+| `move_tab` | `tab_id`, `window_id`, `index` | Moves the tab to position `index` in that window (`-1` or left out: the end). The tab keeps its id. A window whose last tab is moved away closes. Returns the tab. |
+| `open_window` | `tab_id` | Moves the tab into a new window of its own. Returns `{window_id}`. |
 
 ### Events
 
@@ -99,6 +102,7 @@ On a subscribed connection replies and events share the stream: a reply has `ok`
 - A tab's `audible` turning true arrives within about 10 ms of that tab's audio stream starting, which is how Stream Mixer pairs streams with tabs.
 - Firefox reports a tab as silent about 3 seconds after its audio stops, so `audible` turning false is late. A tab muted and unmuted faster than that produces no `audible` change at all.
 - Firefox's tab mute (`set_muted`) destroys the tab's audio stream and creates a new one on unmute. Per-stream volume and mute set in the system mixer do not survive that.
+- `index` in a tab, and the `tag_window`, `move_tab` and `open_window` requests, were added in 0.4.0. An older extension leaves `index` out and answers the requests with `unknown op`.
 - The protocol number changes only when an existing plugin would break. New requests and new fields do not change it.
 
 ## Development

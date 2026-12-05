@@ -1,6 +1,6 @@
 {
   "name": "opendeck-link",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Firefox extension: a browser control point for OpenDeck plugins (list, follow, mute and focus tabs).",
   "private": true,
   "scripts": {
