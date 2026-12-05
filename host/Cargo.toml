@@ -1,0 +1,8 @@
+[package]
+name = "opendeck-link-host"
+version = "0.3.0"
+edition = "2021"
+description = "Native messaging host for OpenDeck Link, a browser control point for OpenDeck plugins"
+
+[dependencies]
+serde_json = "1.0"
