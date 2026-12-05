@@ -13,20 +13,37 @@ It is optional for both: without it they fall back to what they can work out on 
 
 ## Install
 
-Requirements: Firefox 128 or newer, a Rust toolchain, Linux.
+Requirements: Firefox 128 or newer, Linux.
+
+### From a release
+
+1. From the [**Releases**](../../releases) page download `opendeck-link-<version>.xpi` and `opendeck-link-host-x86_64-unknown-linux-gnu`.
+2. Put the host somewhere it can stay, make it runnable, and register it with Firefox:
+
+   ```sh
+   mkdir -p ~/.local/share/opendeck-link
+   mv opendeck-link-host-x86_64-unknown-linux-gnu ~/.local/share/opendeck-link/opendeck-link-host
+   chmod +x ~/.local/share/opendeck-link/opendeck-link-host
+   ~/.local/share/opendeck-link/opendeck-link-host install
+   ```
+
+3. Open the `.xpi` in Firefox (or `about:addons` → gear → *Install Add-on From File…*) and confirm the prompt. The build is signed, so it stays installed across restarts and updates itself when a new release ships.
+
+The host is not updated by Firefox. When a release changes it, repeat step 2.
+
+### From source
+
+Needs a Rust toolchain.
 
 ```sh
 ./install.sh
 ```
 
-This builds the helper, copies it to `~/.local/share/opendeck-link/` and registers it with Firefox.
+This builds the host, copies it to `~/.local/share/opendeck-link/` and registers it with Firefox. Then load the extension from `extension/`: open `about:debugging#/runtime/this-firefox`, choose "Load Temporary Add-on" and pick `extension/manifest.json`. A temporary add-on is removed when Firefox restarts.
 
-Then load the extension from `extension/`:
+### Permissions
 
-- **To try it:** open `about:debugging#/runtime/this-firefox`, choose "Load Temporary Add-on" and pick `extension/manifest.json`. A temporary add-on is removed when Firefox restarts.
-- **To keep it:** sign it (`npm install && npm run sign` in `extension/`, with your Mozilla API keys) and install the resulting file.
-
-The extension asks for two permissions: reading tab addresses and titles, and talking to the helper program. It cannot read page contents.
+The extension asks for two: reading tab addresses and titles, and talking to the host program. It cannot read page contents, and nothing leaves the computer.
 
 ## How it fits together
 
@@ -88,5 +105,15 @@ On a subscribed connection replies and events share the stream: a reply has `ok`
 
 ```sh
 cargo build --manifest-path host/Cargo.toml
-cd extension && npm install && npm run lint
+cd extension
+npm install
+npm run lint     # web-ext lint
+npm start        # run in a temporary Firefox profile
+npm run build    # unsigned .zip in web-ext-artifacts/
 ```
+
+Releases: bump `version` in `extension/manifest.json`, `extension/package.json` and `host/Cargo.toml` (they are released together and must match), then publish a GitHub Release tagged `vX.Y.Z`. The release workflow builds the host, signs the extension with addons.mozilla.org (unlisted) when the `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET` repository secrets are set, and attaches the `.xpi`, `updates.json` and the host. A version number can only be signed once.
+
+## License
+
+[MIT](./LICENSE)

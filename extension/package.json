@@ -6,10 +6,11 @@
   "scripts": {
     "lint": "web-ext lint --source-dir . --self-hosted",
     "start": "web-ext run --source-dir .",
-    "build": "web-ext build --source-dir . --artifacts-dir web-ext-artifacts --overwrite-dest --ignore-files package.json package-lock.json",
-    "sign": "web-ext sign --source-dir . --artifacts-dir web-ext-artifacts --channel=unlisted --ignore-files package.json package-lock.json"
+    "build": "web-ext build --source-dir . --artifacts-dir web-ext-artifacts --overwrite-dest --ignore-files package.json package-lock.json scripts \"scripts/**\"",
+    "sign": "web-ext sign --source-dir . --artifacts-dir web-ext-artifacts --channel=unlisted --ignore-files package.json package-lock.json scripts \"scripts/**\""
   },
   "devDependencies": {
     "web-ext": "^8.3.0"
-  }
+  },
+  "license": "MIT"
 }

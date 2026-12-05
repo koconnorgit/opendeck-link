@@ -3,6 +3,10 @@
   "name": "OpenDeck Link",
   "version": "0.3.0",
   "description": "A browser control point for OpenDeck plugins: lets plugins on this computer (Stream Mixer, Scene Switcher) list tabs, follow which tab is playing audio, mute tabs and bring them to the front.",
+  "icons": {
+    "48": "icons/link.svg",
+    "96": "icons/link.svg"
+  },
   "permissions": [
     "tabs",
     "nativeMessaging"
@@ -16,6 +20,7 @@
     "gecko": {
       "id": "opendeck-link@koconnorgit",
       "strict_min_version": "128.0",
+      "update_url": "https://github.com/koconnorgit/opendeck-link/releases/latest/download/updates.json",
       "data_collection_permissions": {
         "required": [
           "none"
