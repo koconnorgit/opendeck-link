@@ -15,6 +15,8 @@ It is optional for both: without it they fall back to what they can work out on 
 
 Requirements: Firefox 128 or newer, Linux.
 
+The install scripts of Stream Mixer and Scene Switcher already download the host and register it with Firefox. After running either, only step 3 below is left.
+
 ### From a release
 
 1. From the [**Releases**](../../releases) page download `opendeck-link-<version>.xpi` and the host for your computer: `opendeck-link-host-x86_64-unknown-linux-gnu`, or `opendeck-link-host-aarch64-unknown-linux-gnu` on 64-bit ARM.
