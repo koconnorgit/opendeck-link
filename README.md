@@ -17,12 +17,12 @@ Requirements: Firefox 128 or newer, Linux.
 
 ### From a release
 
-1. From the [**Releases**](../../releases) page download `opendeck-link-<version>.xpi` and `opendeck-link-host-x86_64-unknown-linux-gnu`.
+1. From the [**Releases**](../../releases) page download `opendeck-link-<version>.xpi` and the host for your computer: `opendeck-link-host-x86_64-unknown-linux-gnu`, or `opendeck-link-host-aarch64-unknown-linux-gnu` on 64-bit ARM.
 2. Put the host somewhere it can stay, make it runnable, and register it with Firefox:
 
    ```sh
    mkdir -p ~/.local/share/opendeck-link
-   mv opendeck-link-host-x86_64-unknown-linux-gnu ~/.local/share/opendeck-link/opendeck-link-host
+   mv opendeck-link-host-*-unknown-linux-gnu ~/.local/share/opendeck-link/opendeck-link-host
    chmod +x ~/.local/share/opendeck-link/opendeck-link-host
    ~/.local/share/opendeck-link/opendeck-link-host install
    ```
@@ -116,7 +116,7 @@ npm start        # run in a temporary Firefox profile
 npm run build    # unsigned .zip in web-ext-artifacts/
 ```
 
-Releases: bump `version` in `extension/manifest.json`, `extension/package.json` and `host/Cargo.toml` (they are released together and must match), then publish a GitHub Release tagged `vX.Y.Z`. The release workflow builds the host, signs the extension with addons.mozilla.org (unlisted) when the `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET` repository secrets are set, and attaches the `.xpi`, `updates.json` and the host. A version number can only be signed once.
+Releases: bump `version` in `extension/manifest.json`, `extension/package.json` and `host/Cargo.toml` (they are released together and must match), then publish a GitHub Release tagged `vX.Y.Z`. The release workflow builds the host for x86_64 and aarch64 and attaches both; separately it signs the extension with addons.mozilla.org (unlisted) when the `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET` repository secrets are set, and attaches the `.xpi` and `updates.json`. The host does not wait for signing. A version number can only be signed once, so a failed signing cannot be retried by running the workflow again. Running it by hand with a tag attaches the host binaries to that existing release and signs nothing.
 
 ## License
 

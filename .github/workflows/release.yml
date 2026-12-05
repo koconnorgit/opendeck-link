@@ -1,18 +1,91 @@
 name: release
 
-# Build the extension (and sign it, if AMO creds are configured) and the native
-# host on a published GitHub Release, and attach both to that release. Also
-# runnable manually.
+# On a published GitHub Release, build the native host and the extension and
+# attach both to that release. The two are separate jobs: the extension waits
+# on addons.mozilla.org to sign it, which can take long or time out, and the
+# host must not be held up by that.
+#
+# Also runnable manually. A manual run never signs. Given a tag, it attaches
+# the host binaries to that existing release (to repair one whose run failed).
 on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release to attach the host binaries to, e.g. v0.4.0. Empty: build only."
+        required: false
+        type: string
 
 permissions:
   contents: write
 
+env:
+  # The release being built for, if any.
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
 jobs:
-  build:
+  # The extension and the host are released together under one version.
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG || github.ref }}
+
+      - name: Versions match tag
+        run: |
+          ver="$(jq -r .version extension/manifest.json)"
+          host="$(grep -m1 '^version' host/Cargo.toml | cut -d'"' -f2)"
+          if [ "$host" != "$ver" ]; then
+            echo "::error::host/Cargo.toml version '$host' does not match manifest version '$ver'."
+            exit 1
+          fi
+          if [ -n "$TAG" ] && [ "$TAG" != "v$ver" ] && [ "$TAG" != "$ver" ]; then
+            echo "::error::Release tag '$TAG' does not match manifest version '$ver' (expected v$ver)."
+            exit 1
+          fi
+
+  # The native host, so installing needs no Rust toolchain.
+  host:
+    needs: check
+    name: host (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          # An older Ubuntu, so the binaries run against older C libraries too.
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-22.04
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-22.04-arm
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG || github.ref }}
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build
+        working-directory: host
+        run: |
+          cargo build --release --locked
+          cp target/release/opendeck-link-host "../opendeck-link-host-${{ matrix.target }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: opendeck-link-host-${{ matrix.target }}
+          path: opendeck-link-host-${{ matrix.target }}
+          compression-level: 0
+
+      - name: Attach to release
+        if: env.TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" "opendeck-link-host-${{ matrix.target }}" --clobber
+
+  extension:
+    needs: check
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -28,22 +101,6 @@ jobs:
 
       - name: Install
         run: npm ci
-
-      # The extension and the host are released together under one version.
-      - name: Versions match tag
-        if: github.event_name == 'release'
-        run: |
-          ver="$(node -p "require('./manifest.json').version")"
-          host="$(grep -m1 '^version' ../host/Cargo.toml | cut -d'"' -f2)"
-          tag="${{ github.event.release.tag_name }}"
-          if [ "$tag" != "v$ver" ] && [ "$tag" != "$ver" ]; then
-            echo "::error::Release tag '$tag' does not match manifest version '$ver' (expected v$ver)."
-            exit 1
-          fi
-          if [ "$host" != "$ver" ]; then
-            echo "::error::host/Cargo.toml version '$host' does not match manifest version '$ver'."
-            exit 1
-          fi
 
       - name: Lint
         run: npm run lint
@@ -84,17 +141,10 @@ jobs:
           [ "$xpi" != "$dest" ] && mv "$xpi" "$dest"
           node scripts/make-updates.mjs "$dest" "${{ github.repository }}" "${{ github.event.release.tag_name }}" web-ext-artifacts/updates.json
 
-      # The native host, so installing needs no Rust toolchain.
-      - name: Build host
-        working-directory: host
-        run: |
-          cargo build --release --locked
-          cp target/release/opendeck-link-host ../extension/web-ext-artifacts/opendeck-link-host-x86_64-unknown-linux-gnu
-
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: opendeck-link
+          name: opendeck-link-extension
           path: extension/web-ext-artifacts/*
 
       - name: Attach to release
